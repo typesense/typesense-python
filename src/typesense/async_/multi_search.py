@@ -179,11 +179,11 @@ class AsyncMultiSearch:
 def _without_stream_config(
     common_params: MultiSearchCommonParameters,
 ) -> typing.Dict[str, str]:
-    """Return the parameters to send as strings, leaving out ``stream_config``."""
+    """Return the parameters as strings, skipping ``stream_config`` and None values."""
     return stringify_search_params(
         {
             param: param_value
             for param, param_value in common_params.items()
-            if param != "stream_config"
+            if param != "stream_config" and param_value is not None
         },
     )
