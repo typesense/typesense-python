@@ -1,6 +1,8 @@
 """Tests for the MultiSearch class."""
 
+import httpx
 import pytest
+import respx
 
 from tests.fixtures.document_fixtures import Companies
 from tests.utils.object_assertions import (
@@ -391,3 +393,55 @@ async def test_multi_search_array_async(
         response.get("results")[0].get("hits")[0],
         ["document", "highlights", "highlight", "text_match", "text_match_info"],
     )
+
+
+def test_multi_search_common_params_lists_are_comma_separated(
+    fake_api_call: ApiCall,
+) -> None:
+    """Test that list values in the common parameters are sent comma-separated."""
+    multi_search = MultiSearch(fake_api_call)
+
+    with respx.mock:
+        route = respx.route(method="POST", path="/multi_search").mock(
+            return_value=httpx.Response(200, json={"results": []}),
+        )
+        multi_search.perform(
+            {"searches": [{"q": "com", "query_by": "company_name"}]},
+            {
+                "include_fields": ["company_name", "num_employees"],
+                "sort_by": ["num_employees:desc", "company_name:asc"],
+                "exhaustive_search": True,
+            },
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("include_fields", "company_name,num_employees"),
+        ("sort_by", "num_employees:desc,company_name:asc"),
+        ("exhaustive_search", "true"),
+    ]
+
+
+async def test_multi_search_common_params_lists_are_comma_separated_async(
+    fake_async_api_call: AsyncApiCall,
+) -> None:
+    """Test that list values in the common parameters are sent comma-separated."""
+    multi_search = AsyncMultiSearch(fake_async_api_call)
+
+    with respx.mock:
+        route = respx.route(method="POST", path="/multi_search").mock(
+            return_value=httpx.Response(200, json={"results": []}),
+        )
+        await multi_search.perform(
+            {"searches": [{"q": "com", "query_by": "company_name"}]},
+            {
+                "include_fields": ["company_name", "num_employees"],
+                "sort_by": ["num_employees:desc", "company_name:asc"],
+                "exhaustive_search": True,
+            },
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("include_fields", "company_name,num_employees"),
+        ("sort_by", "num_employees:desc,company_name:asc"),
+        ("exhaustive_search", "true"),
+    ]
