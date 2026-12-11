@@ -445,3 +445,23 @@ async def test_multi_search_common_params_lists_are_comma_separated_async(
         ("sort_by", "num_employees:desc,company_name:asc"),
         ("exhaustive_search", "true"),
     ]
+
+
+def test_multi_search_common_params_drop_none_values(
+    fake_api_call: ApiCall,
+) -> None:
+    """Test that unset (None) common parameters are not sent."""
+    multi_search = MultiSearch(fake_api_call)
+
+    with respx.mock:
+        route = respx.route(method="POST", path="/multi_search").mock(
+            return_value=httpx.Response(200, json={"results": []}),
+        )
+        multi_search.perform(
+            {"searches": [{"q": "com", "query_by": "company_name"}]},
+            {"sort_by": None, "include_fields": ["company_name", "num_employees"]},
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("include_fields", "company_name,num_employees"),
+    ]
