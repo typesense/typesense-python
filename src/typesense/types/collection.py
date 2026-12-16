@@ -33,7 +33,8 @@ _FieldType = typing.Literal[
 
 _ReferenceFieldType = typing.Literal["string", "int32", "int64", "float"]
 
-Locales = typing.Literal["ja", "zh", "ko", "th", "el", "ru", "rs", "uk", "be", ""]
+# Typesense accepts any two-letter ISO 639-1 language code for a field.
+Locales = str
 
 
 class HNSWParamsSchema(typing.TypedDict):
