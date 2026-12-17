@@ -2,6 +2,15 @@
 
 Python client for the Typesense API: https://github.com/typesense/typesense
 
+[Typesense](https://typesense.org) is an open source search engine for developers and AI agents. It combines typo-tolerant keyword search with vector, semantic, hybrid, and geo search through one REST API. The quickest way to get a server is [Typesense Cloud](https://cloud.typesense.org), which runs it as a managed cluster. The server is open source, so you can also self-host it.
+
+## Documentation
+
+- [Typesense API reference](https://typesense.org/docs/latest/api/): every endpoint, with Python examples.
+- [Build a search application](https://typesense.org/docs/guide/building-a-search-application.html): a walk-through from creating a collection to the first search.
+- [llms.txt](https://typesense.org/docs/llms.txt): an index of the documentation for LLMs and coding agents. [llms-full.txt](https://typesense.org/docs/llms-full.txt) has the whole documentation in one file.
+- Markdown with only Python samples: on docs pages that have code samples, replace `.html` with `.python.md`, for example [search.python.md](https://typesense.org/docs/latest/api/search.python.md).
+
 ## Installation
 
 ```
@@ -10,11 +19,25 @@ $ pip install typesense
 
 You can also add `typesense` to your project's `requirements.txt`.
 
+## Get a Typesense server
+
+To use this client you need a Typesense host and an API key.
+
+- **Typesense Cloud:** a managed cluster, with no servers to run or upgrade. [Create a cluster](https://cloud.typesense.org), then generate API keys from the cluster's page. Your nodes look like `xxx.a1.typesense.net`, on port `443` over `https`. A new account can start with a free-tier cluster.
+- **Self-hosted:** run the open source server on your own infrastructure. With Docker:
+
+  ```shell
+  docker run -p 127.0.0.1:8108:8108 -v "$(pwd)/typesense-data:/data" typesense/typesense:30.2 \
+    --data-dir /data --api-key=xyz --enable-cors
+  ```
+
+  Your node is then `localhost`, on port `8108` over `http`. See the [installation guide](https://typesense.org/docs/guide/install-typesense.html) for packages and binaries.
+
+Both run the same server and API, so this client works the same with either. Keep the admin API key on your server. If you hand a key to a browser or a mobile app, make it a search-only key.
+
 ## Usage
 
 You can find some examples [here](https://github.com/typesense/typesense-python/blob/master/examples/collection_operations.py).
-
-See detailed [API documentation](https://typesense.org/api).
 
 ## Async usage
 
@@ -27,8 +50,9 @@ import typesense
 
 async def main() -> None:
     async with typesense.AsyncClient({
-        "api_key": "abcd",
-        "nodes": [{"host": "localhost", "port": "8108", "protocol": "http"}],
+        "api_key": "YOUR_API_KEY",
+        # For a local server: "host": "localhost", "port": "8108", "protocol": "http"
+        "nodes": [{"host": "xxx.a1.typesense.net", "port": "443", "protocol": "https"}],
         "connection_timeout_seconds": 2,
     }) as client:
         print(await client.collections.retrieve())
@@ -92,7 +116,7 @@ http_client = httpx2.AsyncClient(
 )
 client = typesense.AsyncClient(
     {
-        "api_key": "abcd",
+        "api_key": "YOUR_API_KEY",
         "nodes": [{"host": "localhost", "port": "8108", "protocol": "http"}],
     },
     http_client=http_client,
@@ -117,12 +141,33 @@ client = typesense.AsyncClient(
 | \>= v0.16.0      | \>= v0.8.0       |
 | \>= v0.15.0      | \>= v0.7.0       |
 
+## Using Typesense with AI coding agents
+
+Coding agents write better Typesense code when they read the current docs instead of relying on training data.
+
+- Add this to your project's `AGENTS.md` (or `CLAUDE.md`, `.cursor/rules`, or your agent's equivalent):
+
+  ```markdown
+  This project uses Typesense through the typesense Python client (https://github.com/typesense/typesense-python).
+  - Docs index for agents: https://typesense.org/docs/llms.txt
+  - Python examples: on Typesense docs pages that have code samples, replace .html with .python.md, e.g. https://typesense.org/docs/latest/api/search.python.md
+  - Use a search-only API key in any client-side code; keep the admin key on the server.
+  ```
+
+- If you use Typesense Cloud, connect your agent to the [Typesense Cloud MCP server](https://typesense.org/docs/guide/typesense-cloud/mcp-server.html) so it can create clusters and collections, import and search data, and manage API keys, within the permissions you grant when you connect it. In Claude Code, add the server:
+
+  ```shell
+  claude mcp add --transport http typesense-cloud https://cloud.typesense.org/mcp/v1
+  ```
+
+  Then open a new Claude Code session, run `/mcp`, select `typesense-cloud`, and choose Authenticate. The guide covers Codex, Cursor, VS Code, ChatGPT, and other MCP clients.
+
 ## Contributing
 
 > [!NOTE]
 > Development happens in async-only code; sync code is generated automatically via `utils/run-unasync.py`.
 
-Bug reports and pull requests are welcome on GitHub at [https://github.com/typesense/typesense-python].
+Bug reports and pull requests are welcome on GitHub at [https://github.com/typesense/typesense-python](https://github.com/typesense/typesense-python).
 If you change any part of the client's source code, run `uv run utils/run-unasync.py` before opening a PR to keep the generated sync files in sync.
 
 ## License
