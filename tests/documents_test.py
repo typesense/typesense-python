@@ -542,7 +542,9 @@ async def test_delete_async(
     create_document: None,
 ) -> None:
     """Test that the AsyncDocuments object can delete a document from Typesense server."""
-    response = await actual_async_documents.delete({"filter_by": "company_name:Company"})
+    response = await actual_async_documents.delete(
+        {"filter_by": "company_name:Company"}
+    )
     assert response == {"num_deleted": 1}
 
 
@@ -578,3 +580,89 @@ async def test_search_async(
         response.get("hits")[0],
         ["document", "highlights", "highlight", "text_match", "text_match_info"],
     )
+
+
+def test_search_drops_none_values(fake_documents: Documents) -> None:
+    """Test that unset (None) search parameters are omitted before stringifying."""
+    import httpx
+    import respx
+
+    with respx.mock:
+        route = respx.route(
+            method="GET", path="/collections/companies/documents/search"
+        ).mock(
+            return_value=httpx.Response(200, json={"hits": []}),
+        )
+        fake_documents.search(
+            {
+                "q": "com",
+                "query_by": "company_name",
+                "filter_by": None,  # type: ignore[typeddict-item]
+            },
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("q", "com"),
+        ("query_by", "company_name"),
+    ]
+
+
+async def test_search_drops_none_values_async(
+    fake_async_documents: AsyncDocuments,
+) -> None:
+    """Test that unset (None) search parameters are omitted before stringifying (async)."""
+    import httpx
+    import respx
+
+    with respx.mock:
+        route = respx.route(
+            method="GET", path="/collections/companies/documents/search"
+        ).mock(
+            return_value=httpx.Response(200, json={"hits": []}),
+        )
+        await fake_async_documents.search(
+            {
+                "q": "com",
+                "query_by": "company_name",
+                "filter_by": None,  # type: ignore[typeddict-item]
+            },
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("q", "com"),
+        ("query_by", "company_name"),
+    ]
+
+
+def test_search_stream_drops_none_values(fake_documents: Documents) -> None:
+    """Test that unset (None) parameters are omitted in search_stream."""
+    import httpx
+    import respx
+
+    with respx.mock:
+        route = respx.route(
+            method="GET", path="/collections/companies/documents/search"
+        ).mock(
+            return_value=httpx.Response(
+                200,
+                headers={"Content-Type": "text/event-stream"},
+                content=b'data: {"hits": []}\n\n',
+            ),
+        )
+        with fake_documents.search_stream(
+            {
+                "q": "com",
+                "query_by": "company_name",
+                "conversation_model_id": "model-1",
+                "filter_by": None,  # type: ignore[typeddict-item]
+            },
+        ) as stream:
+            assert stream.get_final_response() == {"hits": []}
+
+    assert route.calls.last.request.url.params.multi_items() == [
+        ("conversation", "true"),
+        ("q", "com"),
+        ("query_by", "company_name"),
+        ("conversation_model_id", "model-1"),
+        ("conversation_stream", "true"),
+    ]
