@@ -429,7 +429,7 @@ class AsyncDocuments(typing.Generic[TDoc]):
             {
                 param: param_value
                 for param, param_value in search_parameters.items()
-                if param != "stream_config"
+                if param != "stream_config" and param_value is not None
             },
         )
         response: SearchResponse[TDoc] = await self.api_call.get(
@@ -469,10 +469,13 @@ class AsyncDocuments(typing.Generic[TDoc]):
         """Open the search request as a stream."""
         stream_params: typing.Dict[str, object] = {
             "conversation": True,
-            **search_parameters,
+            **{
+                param: param_value
+                for param, param_value in search_parameters.items()
+                if param != "stream_config" and param_value is not None
+            },
             "conversation_stream": True,
         }
-        stream_params.pop("stream_config", None)
         return await self.api_call.stream(
             "GET",
             self._endpoint_path("search"),
