@@ -125,6 +125,27 @@ def test_get_error_message_with_valid_json() -> None:
     assert error_message == "Error occurred"
 
 
+@pytest.mark.parametrize(
+    "content",
+    [
+        b'["upstream unavailable"]',
+        b'"upstream unavailable"',
+        b"503",
+        b"null",
+    ],
+)
+def test_get_error_message_with_non_dict_json(content: bytes) -> None:
+    """Test that valid JSON that is not an object does not raise AttributeError."""
+    response = httpx.Response(
+        503,
+        headers={"Content-Type": "application/json"},
+        content=content,
+    )
+
+    error_message = RequestHandler._get_error_message(response)
+    assert error_message == f"API error. {content.decode()}"
+
+
 def test_get_error_message_with_non_json_content_type() -> None:
     """Test that it returns a default error message for non-JSON content types."""
     response = httpx.Response(
