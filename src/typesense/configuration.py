@@ -213,7 +213,10 @@ class Node:
         if ":" in host and not host.startswith("["):
             # IPv6 literals must be enclosed in brackets in a URL.
             host = f"[{host}]"
-        return f"{self.protocol}://{host}:{self.port}{self.path}"
+        path = self.path.rstrip("/")
+        if path and not path.startswith("/"):
+            path = f"/{path}"
+        return f"{self.protocol}://{host}:{self.port}{path}"
 
 
 class Configuration:

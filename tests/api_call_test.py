@@ -1037,3 +1037,23 @@ async def test_async_requests_in_flight_are_unlimited_by_default(
 ) -> None:
     """Test that async requests are not capped when ``max_concurrent_requests`` is unset."""
     assert await _async_count_requests_in_flight(6, None, fake_config) == 6
+
+
+def test_request_to_node_with_trailing_slash_avoids_double_slash() -> None:
+    """Test that a node URL with a trailing slash does not send requests with '//'."""
+    config = Configuration(
+        {
+            "nodes": ["http://localhost:8108/"],
+            "api_key": "xyz",
+        },
+    )
+    api_call = ApiCall(config)
+
+    with respx.mock:
+        route = respx.get("http://localhost:8108/collections").mock(
+            return_value=httpx.Response(200, json=[]),
+        )
+        api_call.get("/collections", entity_type=list, as_json=True)
+
+    assert route.called
+    assert str(route.calls.last.request.url) == "http://localhost:8108/collections"

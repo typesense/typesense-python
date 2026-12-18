@@ -81,3 +81,21 @@ def test_node_from_url_ipv6() -> None:
     """Test that a node built from an IPv6 URL generates the same URL."""
     node = Node.from_url("http://[::1]:8108/path")
     assert node.url() == "http://[::1]:8108/path"
+
+
+def test_node_from_url_trailing_slash() -> None:
+    """Test that a trailing slash in a node URL does not remain in node.url()."""
+    node = Node.from_url("http://localhost:8108/")
+    assert node.url() == "http://localhost:8108"
+
+
+def test_node_url_strips_trailing_slash_from_path() -> None:
+    """Test that trailing slashes in a node path are stripped."""
+    node = Node(host="localhost", port=8108, path="/typesense/", protocol="http")
+    assert node.url() == "http://localhost:8108/typesense"
+
+
+def test_node_url_adds_leading_slash_to_relative_path() -> None:
+    """Test that a non-empty path without a leading slash gets one."""
+    node = Node(host="localhost", port=8108, path="typesense", protocol="http")
+    assert node.url() == "http://localhost:8108/typesense"
