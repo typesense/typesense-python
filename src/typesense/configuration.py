@@ -195,12 +195,19 @@ class Node:
         parsed = urlparse(url)
         if not parsed.hostname:
             raise ConfigError("Node URL does not contain the host name.")
-        if not parsed.port:
+        try:
+            port = parsed.port
+        except ValueError:
+            # urlparse raises a bare ValueError for a non-numeric or
+            # out-of-range port; report it like the other malformed
+            # node URLs instead of leaking the stdlib error.
+            raise ConfigError("Node URL contains an invalid port.") from None
+        if not port:
             raise ConfigError("Node URL does not contain the port.")
         if not parsed.scheme:
             raise ConfigError("Node URL does not contain the protocol.")
 
-        return cls(parsed.hostname, parsed.port, parsed.path, parsed.scheme)
+        return cls(parsed.hostname, port, parsed.path, parsed.scheme)
 
     def url(self) -> str:
         """
