@@ -331,6 +331,9 @@ class AsyncDocuments(typing.Generic[TDoc]):
         if isinstance(documents, (str, bytes)):
             return await self._import_raw(documents, import_parameters)
 
+        if not documents:
+            raise TypesenseClientError("Cannot import an empty list of documents.")
+
         if batch_size:
             response_objs = await self._batch_import(
                 documents,
@@ -560,9 +563,6 @@ class AsyncDocuments(typing.Generic[TDoc]):
     ) -> typing.List[_ImportResponseItem[TDoc]]:
         """Import a list of documents in bulk."""
         document_strs = [json.dumps(doc) for doc in documents]
-        if not document_strs:
-            raise TypesenseClientError("Cannot import an empty list of documents.")
-
         docs_import = "\n".join(document_strs)
         res = await self.api_call.post(
             self._endpoint_path("import"),

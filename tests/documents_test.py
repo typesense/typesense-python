@@ -267,15 +267,23 @@ def test_import_fail(
     assert response == expected
 
 
+@pytest.mark.parametrize("batch_size", [None, 2])
 def test_import_empty(
-    actual_documents: Documents[Companies],
-    actual_api_call: ApiCall,
-    delete_all: None,
-    create_collection: None,
+    fake_documents: Documents[Companies], batch_size: typing.Optional[int]
 ) -> None:
-    """Test that the Documents object throws when importing an empty list of documents."""
-    with pytest.raises(TypesenseClientError):
-        actual_documents.import_(documents=[])
+    """An empty import must raise even when batching is enabled."""
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        fake_documents.import_(documents=[], batch_size=batch_size)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("batch_size", [None, 2])
+async def test_import_empty_async(
+    fake_async_documents: AsyncDocuments[Companies], batch_size: typing.Optional[int]
+) -> None:
+    """The async client also rejects empty batched imports."""
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        await fake_async_documents.import_(documents=[], batch_size=batch_size)
 
 
 def test_import_json_fail(
