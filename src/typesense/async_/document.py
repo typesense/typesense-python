@@ -17,6 +17,7 @@ Note: This module uses conditional imports to support both Python 3.11+ and earl
 import sys
 
 from .api_call import AsyncApiCall
+from typesense.preprocess import stringify_search_params
 from typesense.types.document import (
     DeleteSingleDocumentParameters,
     DirtyValuesParameters,
@@ -76,11 +77,18 @@ class AsyncDocument(typing.Generic[TDoc]):
         Returns:
             TDoc: The retrieved document.
         """
+        stringified_parameters = stringify_search_params(
+            {
+                param: param_value
+                for param, param_value in (retrieve_parameters or {}).items()
+                if param_value is not None
+            },
+        )
         response = await self.api_call.get(
             endpoint=self._endpoint_path,
             entity_type=typing.Dict[str, str],
             as_json=True,
-            params=retrieve_parameters,
+            params=stringified_parameters or None,
         )
         return typing.cast(TDoc, response)
 

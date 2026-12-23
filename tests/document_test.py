@@ -1,7 +1,9 @@
 """Tests for the Document class."""
 
 
+import httpx
 import pytest
+import respx
 
 from tests.utils.object_assertions import (
     assert_match_object,
@@ -181,4 +183,62 @@ async def test_actual_delete_async(
         "id": "0",
         "company_name": "Company",
         "num_employees": 10,
+    }
+
+
+LIST_PARAMETERS = {
+    "include_fields": ["id", "company_name"],
+    "exclude_fields": ["num_employees", "country"],
+}
+COMMA_SEPARATED_PARAMETERS = [
+    ("include_fields", "id,company_name"),
+    ("exclude_fields", "num_employees,country"),
+]
+
+
+def test_retrieve_lists_are_comma_separated(fake_api_call: ApiCall) -> None:
+    """Test that list-valued parameters are sent as one comma-separated value."""
+    with respx.mock:
+        route = respx.get(path="/collections/companies/documents/0").mock(
+            return_value=httpx.Response(200, json={"id": "0"}),
+        )
+        Document(fake_api_call, "companies", "0").retrieve(LIST_PARAMETERS)
+
+    assert route.calls.last.request.url.params.multi_items() == (
+        COMMA_SEPARATED_PARAMETERS
+    )
+
+
+async def test_retrieve_lists_are_comma_separated_async(
+    fake_async_api_call: AsyncApiCall,
+) -> None:
+    """Test that the async client sends lists as one comma-separated value."""
+    with respx.mock:
+        route = respx.get(path="/collections/companies/documents/0").mock(
+            return_value=httpx.Response(200, json={"id": "0"}),
+        )
+        await AsyncDocument(fake_async_api_call, "companies", "0").retrieve(
+            LIST_PARAMETERS,
+        )
+
+    assert route.calls.last.request.url.params.multi_items() == (
+        COMMA_SEPARATED_PARAMETERS
+    )
+
+
+def test_actual_retrieve_with_field_lists(
+    actual_documents: Documents,
+    delete_all: None,
+    create_collection: None,
+    create_document: None,
+) -> None:
+    """Test that the server applies every field of a list."""
+    document = actual_documents["0"]
+
+    assert document.retrieve({"include_fields": ["id", "company_name"]}) == {
+        "id": "0",
+        "company_name": "Company",
+    }
+    assert document.retrieve({"exclude_fields": ["company_name", "num_employees"]}) == {
+        "id": "0",
     }
