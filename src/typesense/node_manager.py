@@ -86,7 +86,9 @@ class NodeManager:
                 return node
 
         logger.debug("No healthy nodes were found. Returning the next node.")
-        return self.nodes[self.node_index]
+        node = self.nodes[self.node_index]
+        self.node_index = (self.node_index + 1) % len(self.nodes)
+        return node
 
     def set_node_health(self, node: Node, is_healthy: bool) -> None:
         """

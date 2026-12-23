@@ -600,12 +600,32 @@ def test_get_node_no_healthy_nodes(
     with caplog.at_level(logging.DEBUG):
         assert "No healthy nodes were found. Returning the next node." in caplog.text
 
-    assert (
-        selected_node
-        == fake_api_call.node_manager.nodes[fake_api_call.node_manager.node_index]
-    )
+    assert selected_node == fake_api_call.node_manager.nodes[0]
 
-    assert fake_api_call.node_manager.node_index == 0
+    assert fake_api_call.node_manager.node_index == 1
+
+
+def test_retries_rotate_when_no_node_is_healthy(fake_api_call: ApiCall) -> None:
+    """Test that a recovered node is reached while all nodes are marked unhealthy."""
+    fake_api_call.config.nearest_node = None
+    for api_node in fake_api_call.node_manager.nodes:
+        fake_api_call.node_manager.set_node_health(api_node, is_healthy=False)
+
+    with respx.mock:
+        respx.get("http://node0:8108/").mock(side_effect=httpx.ConnectError("down"))
+        respx.get("http://node1:8108/").mock(side_effect=httpx.ConnectError("down"))
+        respx.get("http://node2:8108/").mock(
+            return_value=httpx.Response(200, json={"key": "value"}),
+        )
+
+        response = fake_api_call.get("/", entity_type=typing.Dict[str, str])
+
+        assert response == {"key": "value"}
+        assert [call.request.url.host for call in respx.calls] == [
+            "node0",
+            "node1",
+            "node2",
+        ]
 
 
 def test_raises_if_no_nodes_are_healthy_with_the_last_exception(
