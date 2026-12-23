@@ -25,6 +25,7 @@ else:
 
 from .api_call import AsyncApiCall
 from .collection import AsyncCollection
+from typesense.exceptions import ObjectNotFound
 from typesense.types.collection import CollectionCreateSchema, CollectionSchema
 from typesense.types.document import DocumentSchema
 
@@ -69,19 +70,22 @@ class AsyncCollections(typing.Generic[TDoc]):
 
         Returns:
             bool: True if the collection exists, False otherwise.
+
+        Raises:
+            TypesenseClientError: If the check itself fails, e.g. because of a wrong API key.
         """
         if collection_name in self.collections:
             try:
                 await self.collections[collection_name].retrieve()
                 return True
-            except Exception:
+            except ObjectNotFound:
                 self.collections.pop(collection_name, None)
                 return False
 
         try:
             await AsyncCollection(self.api_call, collection_name).retrieve()
             return True
-        except Exception:
+        except ObjectNotFound:
             return False
 
     def __getitem__(self, collection_name: str) -> AsyncCollection[TDoc]:

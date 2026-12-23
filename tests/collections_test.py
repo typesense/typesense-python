@@ -2,6 +2,10 @@
 
 import sys
 
+import httpx
+import pytest
+import respx
+
 from typesense.async_.api_call import AsyncApiCall
 
 
@@ -16,6 +20,7 @@ from tests.utils.version import is_v30_or_above
 from typesense.sync.collections import Collections
 from typesense.async_.collections import AsyncCollections
 from typesense.sync.client import Client
+from typesense.exceptions import RequestUnauthorized
 from typesense.types.collection import CollectionSchema
 
 
@@ -221,6 +226,44 @@ def test_actual_contains(
     assert "non_existent_collection" not in actual_collections
     # Test again
     assert "non_existent_collection" not in actual_collections
+
+
+@pytest.mark.parametrize("cached", [False, True])
+def test_contains_raises_when_the_check_fails(
+    fake_collections: Collections,
+    cached: bool,
+) -> None:
+    """Test that an error other than "not found" is not reported as a missing collection."""
+    if cached:
+        fake_collections["companies"]
+
+    with respx.mock:
+        respx.get(path="/collections/companies").mock(
+            return_value=httpx.Response(401, json={"message": "Forbidden"}),
+        )
+        with pytest.raises(RequestUnauthorized):
+            "companies" in fake_collections
+
+    assert ("companies" in fake_collections.collections) is cached
+
+
+@pytest.mark.parametrize("cached", [False, True])
+async def test_contains_raises_when_the_check_fails_async(
+    fake_async_collections: AsyncCollections,
+    cached: bool,
+) -> None:
+    """Test that the async client raises too when the check fails."""
+    if cached:
+        fake_async_collections["companies"]
+
+    with respx.mock:
+        respx.get(path="/collections/companies").mock(
+            return_value=httpx.Response(401, json={"message": "Forbidden"}),
+        )
+        with pytest.raises(RequestUnauthorized):
+            await fake_async_collections.__contains__("companies")
+
+    assert ("companies" in fake_async_collections.collections) is cached
 
 
 async def test_actual_create_async(
