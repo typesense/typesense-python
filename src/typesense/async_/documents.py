@@ -579,7 +579,7 @@ class AsyncDocuments(typing.Generic[TDoc]):
     ) -> typing.List[_ImportResponseItem[TDoc]]:
         """Parse the import response string into a list of response objects."""
         response_objs: typing.List[_ImportResponseItem[TDoc]] = []
-        for res_obj_str in response.split("\n"):
+        for res_obj_str in response.removesuffix("\n").split("\n"):
             try:
                 res_obj_json = json.loads(res_obj_str)
             except json.JSONDecodeError as decode_error:
