@@ -563,6 +563,8 @@ class Documents(typing.Generic[TDoc]):
     ) -> typing.List[_ImportResponseItem[TDoc]]:
         """Import a list of documents in bulk."""
         document_strs = [json.dumps(doc) for doc in documents]
+        if not document_strs:
+            raise TypesenseClientError("Cannot import an empty list of documents.")
         docs_import = "\n".join(document_strs)
         res = self.api_call.post(
             self._endpoint_path("import"),

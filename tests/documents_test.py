@@ -286,6 +286,36 @@ async def test_import_empty_async(
         await fake_async_documents.import_(documents=[], batch_size=batch_size)
 
 
+def test_import_empty_iterator(
+    fake_documents: Documents[Companies],
+    mocker: MockFixture,
+) -> None:
+    """Do not send an empty bulk import when given an exhausted iterator."""
+    post = mocker.patch.object(
+        fake_documents.api_call, "post", return_value='{"success":true}'
+    )
+    documents = typing.cast(typing.List[Companies], iter(()))
+
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        fake_documents.import_(documents)
+    post.assert_not_called()
+
+
+async def test_import_empty_iterator_async(
+    fake_async_documents: AsyncDocuments[Companies],
+    mocker: MockFixture,
+) -> None:
+    """The async bulk import also rejects an exhausted iterator before posting."""
+    post = mocker.patch.object(
+        fake_async_documents.api_call, "post", return_value='{"success":true}'
+    )
+    documents = typing.cast(typing.List[Companies], iter(()))
+
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        await fake_async_documents.import_(documents)
+    post.assert_not_called()
+
+
 def test_import_json_fail(
     actual_documents: Documents[Companies],
     generate_companies: typing.List[Companies],
@@ -550,7 +580,9 @@ async def test_delete_async(
     create_document: None,
 ) -> None:
     """Test that the AsyncDocuments object can delete a document from Typesense server."""
-    response = await actual_async_documents.delete({"filter_by": "company_name:Company"})
+    response = await actual_async_documents.delete(
+        {"filter_by": "company_name:Company"}
+    )
     assert response == {"num_deleted": 1}
 
 
