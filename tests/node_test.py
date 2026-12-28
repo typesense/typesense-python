@@ -81,3 +81,10 @@ def test_node_from_url_ipv6() -> None:
     """Test that a node built from an IPv6 URL generates the same URL."""
     node = Node.from_url("http://[::1]:8108/path")
     assert node.url() == "http://[::1]:8108/path"
+
+
+def test_node_from_url_invalid_port() -> None:
+    """A non-numeric or out-of-range port is a ConfigError, not a bare ValueError."""
+    for url in ("http://localhost:abc/path", "http://localhost:99999/path"):
+        with pytest.raises(ConfigError, match="Node URL contains an invalid port."):
+            Node.from_url(url)
