@@ -96,8 +96,9 @@ class NLSearchModels:
             >>> model = await nl_search_models.create(
             ...     {
             ...         "api_key": "key",
-            ...         "model_name": "openai/gpt-3.5-turbo",
+            ...         "model_name": "openai/gpt-5.6-terra",
             ...         "system_prompt": "System prompt",
+            ...         "max_bytes": 16384,
             ...     }
             ... )
         """
