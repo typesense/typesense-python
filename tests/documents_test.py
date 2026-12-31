@@ -578,3 +578,27 @@ async def test_search_async(
         response.get("hits")[0],
         ["document", "highlights", "highlight", "text_match", "text_match_info"],
     )
+
+
+def test_endpoint_path_quotes_collection_and_document_id(
+    fake_api_call: ApiCall,
+    fake_async_api_call: AsyncApiCall,
+) -> None:
+    """Names/ids with reserved characters must stay a single path segment."""
+    documents = Documents(fake_api_call, "my collection")
+    assert documents._endpoint_path("search") == (  # noqa: WPS437
+        "/collections/my%20collection/documents/search"
+    )
+    document = documents["a/b?x=1#frag"]
+    assert document._endpoint_path == (  # noqa: WPS437
+        "/collections/my%20collection/documents/a%2Fb%3Fx%3D1%23frag"
+    )
+
+    async_documents = AsyncDocuments(fake_async_api_call, "my collection")
+    assert async_documents._endpoint_path("search") == (  # noqa: WPS437
+        "/collections/my%20collection/documents/search"
+    )
+    async_document = async_documents["a/b?x=1#frag"]
+    assert async_document._endpoint_path == (  # noqa: WPS437
+        "/collections/my%20collection/documents/a%2Fb%3Fx%3D1%23frag"
+    )
