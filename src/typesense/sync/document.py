@@ -16,6 +16,8 @@ Note: This module uses conditional imports to support both Python 3.11+ and earl
 
 import sys
 
+from typesense.preprocess import quote_path_segment
+
 from .api_call import ApiCall
 from typesense.types.document import (
     DeleteSingleDocumentParameters,
@@ -143,8 +145,8 @@ class Document(typing.Generic[TDoc]):
         return "/".join(
             [
                 Collections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 Documents.resource_path,
-                self.document_id,
+                quote_path_segment(self.document_id),
             ],
         )
