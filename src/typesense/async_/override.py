@@ -25,6 +25,7 @@ versions through the use of the typing_extensions library.
 
 from .api_call import AsyncApiCall
 from typesense.logger import warn_deprecation
+from typesense.preprocess import quote_path_segment
 from typesense.types.override import OverrideDeleteSchema, OverrideSchema
 
 
@@ -105,8 +106,8 @@ class AsyncOverride:
         return "/".join(
             [
                 AsyncCollections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 AsyncOverrides.resource_path,
-                self.override_id,
+                quote_path_segment(self.override_id),
             ],
         )
