@@ -32,6 +32,7 @@ from typing_extensions import deprecated
 from .api_call import AsyncApiCall
 from .synonym import AsyncSynonym
 from typesense.logger import warn_deprecation
+from typesense.preprocess import quote_path_segment
 from typesense.types.synonym import (
     SynonymCreateSchema,
     SynonymSchema,
@@ -145,8 +146,8 @@ class AsyncSynonyms:
         return "/".join(
             [
                 AsyncCollections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 AsyncSynonyms.resource_path,
-                synonym_id,
+                quote_path_segment(synonym_id),
             ],
         )
