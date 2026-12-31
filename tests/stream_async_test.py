@@ -41,12 +41,19 @@ def documents_fixture(fake_async_api_call: AsyncApiCall) -> AsyncDocuments:
     return AsyncDocuments(fake_async_api_call, "books")
 
 
+@pytest.mark.parametrize(
+    "content_type",
+    ["text/event-stream; charset=utf-8", "Text/Event-Stream; charset=utf-8"],
+)
 async def test_search_stream_yields_chunks_then_final_response(
     documents: AsyncDocuments,
+    content_type: str,
 ) -> None:
     """Test that the stream yields each answer piece and keeps the search response."""
+    response = sse_response()
+    response.headers["Content-Type"] = content_type
     with respx.mock:
-        route = respx.get(SEARCH_URL).mock(return_value=sse_response())
+        route = respx.get(SEARCH_URL).mock(return_value=response)
 
         async with await documents.search_stream(SEARCH_PARAMS) as stream:
             chunks = [chunk async for chunk in stream]
@@ -333,14 +340,23 @@ async def test_multi_search_stream_sends_conversation_params_in_query(
     ]
 
 
+@pytest.mark.parametrize(
+    "content_type",
+    ["application/json", 'application/json; profile="event-stream"'],
+)
 async def test_multi_search_stream_accepts_a_json_response(
     fake_async_api_call: AsyncApiCall,
+    content_type: str,
 ) -> None:
     """Test the plain JSON Typesense sends when every search fails."""
     multi_search_response = {"results": [{"code": 404, "error": "Not found."}]}
     with respx.mock:
         respx.post(MULTI_SEARCH_URL).mock(
-            return_value=httpx.Response(200, json=multi_search_response),
+            return_value=httpx.Response(
+                200,
+                headers={"Content-Type": content_type},
+                json=multi_search_response,
+            ),
         )
 
         response = await AsyncMultiSearch(fake_async_api_call).perform(

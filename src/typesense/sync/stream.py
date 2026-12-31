@@ -133,7 +133,8 @@ class SearchStream(typing.Generic[TFinal]):
     def _iter_chunks(self) -> typing.Generator[MessageChunk, None, None]:
         """Yield the answer pieces and keep the final search response."""
         try:
-            if "event-stream" not in self.response.headers.get("Content-Type", ""):
+            content_type = self.response.headers.get("Content-Type", "")
+            if content_type.partition(";")[0].strip().lower() != "text/event-stream":
                 # Typesense answers with plain JSON when the LLM is never called,
                 # e.g. when every search of a multi-search fails.
                 self.response.read()
