@@ -30,6 +30,7 @@ from .api_call import ApiCall
 from .documents import Documents
 from .overrides import Overrides
 from .synonyms import Synonyms
+from typesense.preprocess import quote_path_segment
 from typesense.types.document import DocumentSchema
 
 TDoc = typing.TypeVar("TDoc", bound=DocumentSchema, covariant=True)
@@ -157,4 +158,4 @@ class Collection(typing.Generic[TDoc]):
         """
         from .collections import Collections
 
-        return "/".join([Collections.resource_path, self.name])
+        return "/".join([Collections.resource_path, quote_path_segment(self.name)])
