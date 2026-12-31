@@ -97,8 +97,9 @@ class AsyncConversationsModels:
             >>> model = await conversations_models.create(
             ...     {
             ...         "api_key": "key",
-            ...         "model_name": "openai/gpt-3.5-turbo",
+            ...         "model_name": "openai/gpt-6-luna",
             ...         "history_collection": "conversation_store",
+            ...         "max_bytes": 16384,
             ...     }
             ... )
         """

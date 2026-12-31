@@ -88,7 +88,7 @@ client.collections[documents_collection].documents.create(
 conversation_model = client.conversations_models.create(
     {
         "id": model_id,
-        "model_name": "openai/gpt-4o-mini",
+        "model_name": "openai/gpt-6-luna",
         "history_collection": history_collection,
         "api_key": openai_api_key,
         "system_prompt": (
