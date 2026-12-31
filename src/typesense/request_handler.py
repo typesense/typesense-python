@@ -377,9 +377,12 @@ class RequestHandler:
         content_type = response.headers.get("Content-Type", "")
         if content_type.startswith("application/json"):
             try:
-                return typing.cast(str, response.json().get("message", "API error."))
+                payload = response.json()
             except _DECODING_ERRORS:
                 return f"API error: Invalid JSON response: {response.text}"
+            if not isinstance(payload, dict):
+                return "API error."
+            return typing.cast(str, payload.get("message", "API error."))
         if response.text:
             return f"API error. {response.text}"
         return f"Unknown API error. Full Response: {response}"

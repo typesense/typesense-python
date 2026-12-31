@@ -125,6 +125,24 @@ def test_get_error_message_with_valid_json() -> None:
     assert error_message == "Error occurred"
 
 
+@pytest.mark.parametrize("body", [b"null", b'["Bad Gateway"]', b'"Bad Gateway"'])
+def test_non_object_json_preserves_server_error(
+    fake_api_call: ApiCall,
+    body: bytes,
+) -> None:
+    """A non-object JSON error body must not prevent retrying a 502."""
+    response = httpx.Response(
+        502,
+        headers={"Content-Type": "application/json"},
+        content=body,
+    )
+
+    with pytest.raises(exceptions.ServerError) as error:
+        fake_api_call.request_handler.raise_for_status(response)
+    assert error.value.errno == 502
+    assert error.value.strerror == "API error."
+
+
 def test_get_error_message_with_non_json_content_type() -> None:
     """Test that it returns a default error message for non-JSON content types."""
     response = httpx.Response(
