@@ -23,6 +23,7 @@ versions through the use of the typing_extensions library.
 
 from .api_call import ApiCall
 from typesense.logger import warn_deprecation
+from typesense.preprocess import quote_path_segment
 from typesense.types.synonym import SynonymDeleteSchema, SynonymSchema
 
 
@@ -97,8 +98,8 @@ class Synonym:
         return "/".join(
             [
                 Collections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 Synonyms.resource_path,
-                self.synonym_id,
+                quote_path_segment(self.synonym_id),
             ],
         )
