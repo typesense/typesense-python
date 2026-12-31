@@ -32,6 +32,7 @@ from typing_extensions import deprecated
 from .api_call import AsyncApiCall
 from .override import AsyncOverride
 from typesense.logger import warn_deprecation
+from typesense.preprocess import quote_path_segment
 from typesense.types.override import (
     OverrideCreateSchema,
     OverrideRetrieveSchema,
@@ -150,8 +151,8 @@ class AsyncOverrides:
         return "/".join(
             [
                 AsyncCollections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 AsyncOverrides.resource_path,
-                override_id,
+                quote_path_segment(override_id),
             ],
         )
