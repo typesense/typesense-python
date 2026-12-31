@@ -267,15 +267,53 @@ def test_import_fail(
     assert response == expected
 
 
+@pytest.mark.parametrize("batch_size", [None, 2])
 def test_import_empty(
-    actual_documents: Documents[Companies],
-    actual_api_call: ApiCall,
-    delete_all: None,
-    create_collection: None,
+    fake_documents: Documents[Companies], batch_size: typing.Optional[int]
 ) -> None:
-    """Test that the Documents object throws when importing an empty list of documents."""
-    with pytest.raises(TypesenseClientError):
-        actual_documents.import_(documents=[])
+    """An empty import must raise even when batching is enabled."""
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        fake_documents.import_(documents=[], batch_size=batch_size)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("batch_size", [None, 2])
+async def test_import_empty_async(
+    fake_async_documents: AsyncDocuments[Companies], batch_size: typing.Optional[int]
+) -> None:
+    """The async client also rejects empty batched imports."""
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        await fake_async_documents.import_(documents=[], batch_size=batch_size)
+
+
+def test_import_empty_iterator(
+    fake_documents: Documents[Companies],
+    mocker: MockFixture,
+) -> None:
+    """Do not send an empty bulk import when given an exhausted iterator."""
+    post = mocker.patch.object(
+        fake_documents.api_call, "post", return_value='{"success":true}'
+    )
+    documents = typing.cast(typing.List[Companies], iter(()))
+
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        fake_documents.import_(documents)
+    post.assert_not_called()
+
+
+async def test_import_empty_iterator_async(
+    fake_async_documents: AsyncDocuments[Companies],
+    mocker: MockFixture,
+) -> None:
+    """The async bulk import also rejects an exhausted iterator before posting."""
+    post = mocker.patch.object(
+        fake_async_documents.api_call, "post", return_value='{"success":true}'
+    )
+    documents = typing.cast(typing.List[Companies], iter(()))
+
+    with pytest.raises(TypesenseClientError, match="Cannot import an empty list"):
+        await fake_async_documents.import_(documents)
+    post.assert_not_called()
 
 
 def test_import_json_fail(
@@ -542,7 +580,9 @@ async def test_delete_async(
     create_document: None,
 ) -> None:
     """Test that the AsyncDocuments object can delete a document from Typesense server."""
-    response = await actual_async_documents.delete({"filter_by": "company_name:Company"})
+    response = await actual_async_documents.delete(
+        {"filter_by": "company_name:Company"}
+    )
     assert response == {"num_deleted": 1}
 
 
