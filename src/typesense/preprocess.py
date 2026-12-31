@@ -29,6 +29,7 @@ Note: This module uses conditional imports to support both Python 3.11+ and earl
 """
 
 import sys
+from urllib.parse import quote
 
 from typesense.exceptions import InvalidParameter
 
@@ -47,6 +48,15 @@ ParamSchema: typing.TypeAlias = typing.Dict[
     ],
 ]
 StringifiedParamSchema: typing.TypeAlias = typing.Dict[str, str]
+
+
+def quote_path_segment(segment: str) -> str:
+    """Percent-encode a single URL path segment (collection name, document id, ...).
+
+    ``safe=""`` so ``/``, ``?`` and ``#`` in a name cannot split the segment,
+    start a query string, or truncate the path as a fragment.
+    """
+    return quote(segment, safe="")
 
 
 def stringify(argument: _Types) -> str:
