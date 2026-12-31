@@ -465,3 +465,77 @@ def test_multi_search_common_params_drop_none_values(
     assert route.calls.last.request.url.params.multi_items() == [
         ("include_fields", "company_name,num_employees"),
     ]
+
+
+def test_multi_search_search_params_drop_none_values(
+    fake_api_call: ApiCall,
+) -> None:
+    """Test that unset (None) per-search parameters are omitted from the request body."""
+    import json
+
+    multi_search = MultiSearch(fake_api_call)
+
+    with respx.mock:
+        route = respx.route(method="POST", path="/multi_search").mock(
+            return_value=httpx.Response(200, json={"results": []}),
+        )
+        multi_search.perform(
+            {
+                "searches": [
+                    {
+                        "collection": "companies",
+                        "q": "com",
+                        "query_by": "company_name",
+                        "filter_by": None,  # type: ignore[typeddict-item]
+                    },
+                ],
+            },
+        )
+
+    assert json.loads(route.calls.last.request.content) == {
+        "searches": [
+            {
+                "collection": "companies",
+                "q": "com",
+                "query_by": "company_name",
+            },
+        ],
+        "union": False,
+    }
+
+
+async def test_multi_search_search_params_drop_none_values_async(
+    fake_async_api_call: AsyncApiCall,
+) -> None:
+    """Test that unset (None) per-search parameters are omitted from the request body (async)."""
+    import json
+
+    multi_search = AsyncMultiSearch(fake_async_api_call)
+
+    with respx.mock:
+        route = respx.route(method="POST", path="/multi_search").mock(
+            return_value=httpx.Response(200, json={"results": []}),
+        )
+        await multi_search.perform(
+            {
+                "searches": [
+                    {
+                        "collection": "companies",
+                        "q": "com",
+                        "query_by": "company_name",
+                        "filter_by": None,  # type: ignore[typeddict-item]
+                    },
+                ],
+            },
+        )
+
+    assert json.loads(route.calls.last.request.content) == {
+        "searches": [
+            {
+                "collection": "companies",
+                "q": "com",
+                "query_by": "company_name",
+            },
+        ],
+        "union": False,
+    }

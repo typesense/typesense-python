@@ -167,7 +167,13 @@ class AsyncMultiSearch:
     ) -> typing.Dict[str, object]:
         """Build the request body, with every search's parameters stringified."""
         stringified_search_params = [
-            stringify_search_params(search_params)
+            stringify_search_params(
+                {
+                    param: param_value
+                    for param, param_value in search_params.items()
+                    if param_value is not None
+                },
+            )
             for search_params in search_queries.get("searches")
         ]
         return {
