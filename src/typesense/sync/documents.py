@@ -30,7 +30,7 @@ from .stream import (
 )
 from typesense.exceptions import TypesenseClientError
 from typesense.logger import logger
-from typesense.preprocess import stringify_search_params
+from typesense.preprocess import quote_path_segment, stringify_search_params
 from typesense.types.document import (
     DeleteQueryParameters,
     DeleteResponse,
@@ -517,7 +517,7 @@ class Documents(typing.Generic[TDoc]):
         return "/".join(
             [
                 Collections.resource_path,
-                self.collection_name,
+                quote_path_segment(self.collection_name),
                 self.resource_path,
                 action,
             ],
