@@ -30,6 +30,7 @@ from .api_call import AsyncApiCall
 from .documents import AsyncDocuments
 from .overrides import AsyncOverrides
 from .synonyms import AsyncSynonyms
+from typesense.preprocess import quote_path_segment
 from typesense.types.document import DocumentSchema
 
 TDoc = typing.TypeVar("TDoc", bound=DocumentSchema, covariant=True)
@@ -157,4 +158,4 @@ class AsyncCollection(typing.Generic[TDoc]):
         """
         from .collections import AsyncCollections
 
-        return "/".join([AsyncCollections.resource_path, self.name])
+        return "/".join([AsyncCollections.resource_path, quote_path_segment(self.name)])
