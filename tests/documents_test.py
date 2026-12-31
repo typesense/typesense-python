@@ -578,3 +578,28 @@ async def test_search_async(
         response.get("hits")[0],
         ["document", "highlights", "highlight", "text_match", "text_match_info"],
     )
+
+
+@pytest.mark.parametrize("ending", ["", "\n", "\r\n"])
+def test_import_response_line_endings(
+    fake_documents: Documents,
+    fake_async_documents: AsyncDocuments,
+    ending: str,
+) -> None:
+    """A final line terminator does not represent an extra document."""
+    response = '{"success":true}\n{"success":false}' + ending
+    expected = [{"success": True}, {"success": False}]
+    for documents in (fake_documents, fake_async_documents):
+        assert documents._parse_import_response(response) == expected
+
+
+@pytest.mark.parametrize("response", ["", '{"success":true}\n\n{"success":false}'])
+def test_import_response_invalid_lines(
+    fake_documents: Documents,
+    fake_async_documents: AsyncDocuments,
+    response: str,
+) -> None:
+    """A missing response or a blank line between results is still invalid."""
+    for documents in (fake_documents, fake_async_documents):
+        with pytest.raises(TypesenseClientError):
+            documents._parse_import_response(response)
