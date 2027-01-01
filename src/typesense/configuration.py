@@ -368,6 +368,7 @@ class ConfigurationValidations:
             ConfigurationValidations.validate_nearest_node(nearest_node)
 
         ConfigurationValidations.validate_connection_pool(config_dict)
+        ConfigurationValidations.validate_retry_and_timeout(config_dict)
 
     @staticmethod
     def validate_connection_pool(config_dict: ConfigDict) -> None:
@@ -395,6 +396,44 @@ class ConfigurationValidations:
         max_keepalive_connections = config_dict.get("max_keepalive_connections")
         if max_keepalive_connections is not None and max_keepalive_connections < 0:
             raise ConfigError("`max_keepalive_connections` must not be negative.")
+
+    @staticmethod
+    def validate_retry_and_timeout(config_dict: ConfigDict) -> None:
+        """
+        Validate the retry, timeout and health-check settings.
+
+        A negative ``num_retries`` would make every request fail with
+        "All nodes are unhealthy" without contacting a node, and a
+        negative retry interval raises from ``time.sleep`` mid-retry,
+        masking the server error that triggered the retry. Zero is
+        meaningful for the retry settings (no retries / retry at once)
+        and stays allowed; a connection timeout must be positive.
+
+        Args:
+            config_dict (ConfigDict): The configuration dictionary to validate.
+
+        Raises:
+            ConfigError: If a retry/timeout setting is out of range.
+        """
+        non_negative_settings: typing.Dict[str, typing.Optional[float]] = {
+            "num_retries": config_dict.get("num_retries"),
+            "retry_interval_seconds": config_dict.get("retry_interval_seconds"),
+            "interval_seconds": config_dict.get("interval_seconds"),
+            "healthcheck_interval_seconds": config_dict.get(
+                "healthcheck_interval_seconds"
+            ),
+        }
+        for key, config_value in non_negative_settings.items():
+            if config_value is not None and not config_value >= 0:
+                raise ConfigError(f"`{key}` must not be negative.")
+
+        positive_settings: typing.Dict[str, typing.Optional[float]] = {
+            "connection_timeout_seconds": config_dict.get("connection_timeout_seconds"),
+            "timeout_seconds": config_dict.get("timeout_seconds"),
+        }
+        for key, config_value in positive_settings.items():
+            if config_value is not None and not config_value > 0:
+                raise ConfigError(f"`{key}` must be greater than 0.")
 
     @staticmethod
     def validate_required_config_fields(config_dict: ConfigDict) -> None:

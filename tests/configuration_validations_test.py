@@ -241,3 +241,53 @@ def test_validate_config_dict_with_invalid_connection_pool(
         ConfigurationValidations.validate_config_dict(
             typing.cast(ConfigDict, config_dict),
         )
+
+
+@pytest.mark.parametrize(
+    ("key", "config_value", "message"),
+    [
+        ("num_retries", -1, "`num_retries` must not be negative."),
+        (
+            "retry_interval_seconds",
+            -1,
+            "`retry_interval_seconds` must not be negative.",
+        ),
+        ("interval_seconds", -1, "`interval_seconds` must not be negative."),
+        (
+            "healthcheck_interval_seconds",
+            -1,
+            "`healthcheck_interval_seconds` must not be negative.",
+        ),
+        (
+            "connection_timeout_seconds",
+            0,
+            "`connection_timeout_seconds` must be greater than 0.",
+        ),
+        ("timeout_seconds", -1, "`timeout_seconds` must be greater than 0."),
+    ],
+)
+def test_validate_config_dict_with_invalid_retry_or_timeout(
+    key: str,
+    config_value: float,
+    message: str,
+) -> None:
+    """Test validate_config_dict with out-of-range retry/timeout settings."""
+    config_dict = {"nodes": [DEFAULT_NODE], "api_key": "xyz", key: config_value}
+
+    with pytest.raises(ConfigError, match=message):
+        ConfigurationValidations.validate_config_dict(
+            typing.cast(ConfigDict, config_dict),
+        )
+
+
+def test_validate_config_dict_allows_zero_retries_and_interval() -> None:
+    """Zero retries / retry interval are meaningful and stay allowed."""
+    ConfigurationValidations.validate_config_dict(
+        {
+            "nodes": [DEFAULT_NODE],
+            "api_key": "xyz",
+            "num_retries": 0,
+            "retry_interval_seconds": 0,
+            "healthcheck_interval_seconds": 0,
+        },
+    )
