@@ -81,6 +81,22 @@ def test_get_node_round_robin_selection(
     assert_match_object(node3, fake_api_call.config.nodes[2])
 
 
+def test_get_node_all_unhealthy_advances_to_next_node(
+    fake_api_call: ApiCall,
+    mocker: MockerFixture,
+) -> None:
+    """Test that it cycles through the nodes when none of them is healthy."""
+    fake_api_call.config.nearest_node = None
+    mocker.patch("time.time", return_value=100)
+    for node in fake_api_call.node_manager.nodes:
+        node.healthy = False
+        node.last_access_ts = 100
+
+    selected = [fake_api_call.node_manager.get_node().host for _ in range(4)]
+
+    assert selected == ["node0", "node1", "node2", "node0"]
+
+
 def test_get_exception() -> None:
     """Test that it correctly returns the exception class for a given status code."""
     assert RequestHandler._get_exception(0) == exceptions.HTTPStatus0Error
@@ -600,12 +616,9 @@ def test_get_node_no_healthy_nodes(
     with caplog.at_level(logging.DEBUG):
         assert "No healthy nodes were found. Returning the next node." in caplog.text
 
-    assert (
-        selected_node
-        == fake_api_call.node_manager.nodes[fake_api_call.node_manager.node_index]
-    )
+    assert selected_node == fake_api_call.node_manager.nodes[0]
 
-    assert fake_api_call.node_manager.node_index == 0
+    assert fake_api_call.node_manager.node_index == 1
 
 
 def test_raises_if_no_nodes_are_healthy_with_the_last_exception(
