@@ -91,6 +91,22 @@ def test_trailing_event_without_blank_line_is_dropped() -> None:
     assert decoder.remainder == '{"message": "boom"}'
 
 
+def test_fragmented_search_result_and_partial_next_line() -> None:
+    """Keep a long final payload intact and buffer only the unfinished line."""
+    decoder = SSEDecoder()
+    payload = '{"hits":["' + "京都" * 4096 + '"]}'
+    line = ("data: " + payload).encode()
+    for offset in range(0, len(line), 127):
+        assert decoder.feed(line[offset : offset + 127]) == []
+
+    assert decoder.remainder == "data: " + payload
+    assert decoder.feed(b"\r") == []
+    assert decoder.feed(b"\n\r\ndata: next") == [ServerSentEvent(data=payload)]
+    assert decoder.remainder == "data: next"
+    assert decoder.feed(b" line\n\n") == [ServerSentEvent(data="next line")]
+    assert decoder.remainder == ""
+
+
 def test_event_without_data_is_not_dispatched() -> None:
     """Test that a blank line after only non-data fields dispatches nothing."""
     assert decode(b"event: ping\n\n") == []

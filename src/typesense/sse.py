@@ -84,7 +84,7 @@ class SSEDecoder:
 
     def __init__(self) -> None:
         """Initialize an empty decoder."""
-        self._buffer = b""
+        self._buffer = bytearray()
         # The previous chunk ended in ``\r``; a leading ``\n`` belongs to that line end.
         self._pending_cr = False
         self._at_start = True
@@ -114,17 +114,23 @@ class SSEDecoder:
             chunk = chunk[1:]
         self._pending_cr = False
 
-        buffer = self._buffer + chunk
+        # The buffered prefix has no line breaks. Scan only the new bytes
+        # so a large final search response takes linear work across reads.
         events: typing.List[ServerSentEvent] = []
         start = 0
-        for line_end in _LINE_END.finditer(buffer):
-            if line_end.group() == b"\r" and line_end.end() == len(buffer):
+        for line_end in _LINE_END.finditer(chunk):
+            if line_end.group() == b"\r" and line_end.end() == len(chunk):
                 self._pending_cr = True
-            event = self._process_line(buffer[start : line_end.start()])
+            line = chunk[start : line_end.start()]
+            if self._buffer:
+                self._buffer.extend(line)
+                line = bytes(self._buffer)
+                self._buffer.clear()
+            event = self._process_line(line)
             if event is not None:
                 events.append(event)
             start = line_end.end()
-        self._buffer = buffer[start:]
+        self._buffer.extend(chunk[start:])
         return events
 
     def _process_line(self, raw_line: bytes) -> typing.Optional[ServerSentEvent]:
