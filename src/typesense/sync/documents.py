@@ -28,7 +28,7 @@ from .stream import (
     notify_error,
     resolve_stream_config,
 )
-from typesense.exceptions import TypesenseClientError
+from typesense.exceptions import InvalidParameter, TypesenseClientError
 from typesense.logger import logger
 from typesense.preprocess import stringify_search_params
 from typesense.types.document import (
@@ -327,6 +327,7 @@ class Documents(typing.Generic[TDoc]):
 
         Raises:
             TypesenseClientError: If an empty list of documents is provided.
+            InvalidParameter: If batch_size is negative for a list of documents.
         """
         if isinstance(documents, (str, bytes)):
             return self._import_raw(documents, import_parameters)
@@ -546,6 +547,9 @@ class Documents(typing.Generic[TDoc]):
         batch_size: int,
     ) -> typing.List[_ImportResponseItem[TDoc]]:
         """Import documents in batches."""
+        if batch_size < 0:
+            raise InvalidParameter("batch_size cannot be negative.")
+
         response_objs: typing.List[_ImportResponseItem[TDoc]] = []
         for batch_index in range(0, len(documents), batch_size):
             batch = documents[batch_index : batch_index + batch_size]

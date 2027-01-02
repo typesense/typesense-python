@@ -296,6 +296,30 @@ def test_import_json_fail(
         actual_documents.import_(generate_companies)
 
 
+def test_import_negative_batch_size(
+    fake_documents: Documents[Companies],
+    generate_companies: typing.List[Companies],
+    mocker: MockFixture,
+) -> None:
+    """A negative step must not silently skip all input documents."""
+    post = mocker.patch.object(fake_documents.api_call, "post")
+    with pytest.raises(InvalidParameter, match="batch_size"):
+        fake_documents.import_(generate_companies, batch_size=-1)
+    post.assert_not_called()
+
+
+async def test_import_negative_batch_size_async(
+    fake_async_documents: AsyncDocuments[Companies],
+    generate_companies: typing.List[Companies],
+    mocker: MockFixture,
+) -> None:
+    """Reject a negative batch size before sending any requests."""
+    post = mocker.patch.object(fake_async_documents.api_call, "post")
+    with pytest.raises(InvalidParameter, match="batch_size"):
+        await fake_async_documents.import_(generate_companies, batch_size=-1)
+    post.assert_not_called()
+
+
 def test_import_batch_size(
     generate_companies: typing.List[Companies],
     actual_documents: Documents[Companies],
